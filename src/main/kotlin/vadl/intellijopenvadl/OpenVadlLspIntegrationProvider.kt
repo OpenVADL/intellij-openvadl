@@ -1,7 +1,7 @@
 package vadl.intellijopenvadl
 
 import com.intellij.execution.configurations.GeneralCommandLine
-import com.intellij.execution.process.OSProcessHandler
+import com.intellij.execution.process.BaseProcessHandler
 import com.intellij.execution.process.ProcessEvent
 import com.intellij.execution.process.ProcessListener
 import com.intellij.notification.NotificationAction
@@ -13,13 +13,13 @@ import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.platform.lsp.api.LspClient
 import com.intellij.platform.lsp.api.LspCommunicationChannel
-import com.intellij.platform.lsp.api.LspServer
-import com.intellij.platform.lsp.api.LspServerSupportProvider
-import com.intellij.platform.lsp.api.ProjectWideLspServerDescriptor
+import com.intellij.platform.lsp.api.LspIntegrationProvider
+import com.intellij.platform.lsp.api.ProjectWideLspClientDescriptor
 import com.intellij.platform.lsp.api.customization.LspCustomization
 import com.intellij.platform.lsp.api.customization.LspDiagnosticsSupport
-import com.intellij.platform.lsp.api.lsWidget.LspServerWidgetItem
+import com.intellij.platform.lsp.api.lsWidget.LspClientWidgetItem
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.ClientCapabilities
 import org.eclipse.lsp4j.DiagnosticCapabilities
@@ -35,20 +35,20 @@ object OpenVadlIcons {
     val PluginIcon: Icon = IconLoader.getIcon("/META-INF/pluginIcon.svg", OpenVadlIcons::class.java)
 }
 
-internal class OpenVadlLspServerSupportProvider : LspServerSupportProvider {
+internal class OpenVadlLspIntegrationProvider : LspIntegrationProvider {
     override fun fileOpened(
         project: Project,
         file: VirtualFile,
-        serverStarter: LspServerSupportProvider.LspServerStarter
+        clientStarter: LspIntegrationProvider.LspClientStarter
     ) {
         if (file.extension == "vadl") {
-            serverStarter.ensureServerStarted(OpenVadlLspServerDescriptor(project))
+            clientStarter.ensureClientStarted(OpenVadlLspClientDescriptor(project))
         }
     }
 
-    override fun createLspServerWidgetItem(lspServer: LspServer, currentFile: VirtualFile?): LspServerWidgetItem? {
-        return LspServerWidgetItem(
-            lspServer, currentFile,
+    override fun createWidgetItem(lspClient: LspClient, currentFile: VirtualFile?): LspClientWidgetItem {
+        return LspClientWidgetItem(
+            lspClient, currentFile,
             OpenVadlIcons.PluginIcon,
             OpenVadlSettingsConfigurable::class.java
         )
@@ -56,7 +56,7 @@ internal class OpenVadlLspServerSupportProvider : LspServerSupportProvider {
 
 }
 
-private class OpenVadlLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(project, "OpenVADL") {
+private class OpenVadlLspClientDescriptor(project: Project) : ProjectWideLspClientDescriptor(project, "OpenVADL") {
     override val lspCommunicationChannel: LspCommunicationChannel
         get() {
             val settings = OpenVadlSettings.getInstance()
@@ -82,7 +82,7 @@ private class OpenVadlLspServerDescriptor(project: Project) : ProjectWideLspServ
              * 3) All linebreaks are replaced by break tags.
              */
             override fun getTooltip(diagnostic: Diagnostic): String {
-                val message =  StringUtil.escapeXmlEntities(diagnostic.message)
+                val message = StringUtil.escapeXmlEntities(getMessage(diagnostic))
                 var lines = message.split("\n")
                 lines = listOf("<b>${lines.first()}</b>") + lines.drop(1)
                 return lines.joinToString("<br>")
@@ -140,8 +140,8 @@ private class OpenVadlLspServerDescriptor(project: Project) : ProjectWideLspServ
         return commandLine
     }
 
-    override fun startServerProcess(): OSProcessHandler {
-        val handler = super.startServerProcess().apply {
+    override fun startServerProcess(): BaseProcessHandler<*> =
+        super.startServerProcess().apply {
             addProcessListener(object : ProcessListener {
                 override fun processTerminated(event: ProcessEvent) {
                     // A workaround for windows
@@ -160,8 +160,6 @@ private class OpenVadlLspServerDescriptor(project: Project) : ProjectWideLspServ
                 }
             })
         }
-        return handler;
-    }
 
     private fun findOpenVadlExecutable(): String? {
         val settings = OpenVadlSettings.getInstance()

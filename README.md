@@ -9,6 +9,7 @@ Provides language support for the OpenVADL language in IntelliJ IDEA.
 ## Requirements
 
 This plugin requires:
+- IntelliJ IDEA 2026.1.4 or later
 - The OpenVADL LSP to be installed on your system
 
 ## Quirks

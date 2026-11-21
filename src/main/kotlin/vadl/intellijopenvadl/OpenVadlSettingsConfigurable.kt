@@ -4,7 +4,7 @@ import com.intellij.openapi.fileChooser.FileChooserDescriptor
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
-import com.intellij.platform.lsp.api.LspServerManager
+import com.intellij.platform.lsp.api.LspClientManager
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.*
@@ -95,14 +95,14 @@ class OpenVadlSettingsConfigurable : Configurable {
 
         // Restart LSP servers for all open projects if settings changed
         if (pathChanged || tcpSettingsChanged) {
-            restartLspServers()
+            restartLspClients()
         }
     }
 
-    private fun restartLspServers() {
+    private fun restartLspClients() {
         ProjectManager.getInstance().openProjects.forEach { project ->
-            val lspServerManager = LspServerManager.getInstance(project)
-            lspServerManager.stopAndRestartIfNeeded(OpenVadlLspServerSupportProvider::class.java)
+            LspClientManager.getInstance(project)
+                .stopAndRestartClientsIfNeeded(OpenVadlLspIntegrationProvider::class.java)
         }
     }
 

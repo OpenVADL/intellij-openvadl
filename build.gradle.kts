@@ -1,7 +1,10 @@
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
+import org.jetbrains.intellij.platform.gradle.models.ProductRelease
+
 plugins {
     id("java")
     id("org.jetbrains.kotlin.jvm") version "2.3.0"
-    id("org.jetbrains.intellij.platform") version "2.10.5"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
 group = "vadl"
@@ -17,7 +20,7 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        intellijIdea("2025.2.1")
+        intellijIdea("2026.1.4")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
 
         // Add plugin dependencies for compilation here:
@@ -30,7 +33,7 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
-            sinceBuild = "252.1"
+            sinceBuild = "261.26222.65"
         }
 
         changeNotes = """
@@ -158,7 +161,11 @@ intellijPlatform {
 
     pluginVerification {
         ides {
-            recommended()
+            current()
+            latest {
+                types = listOf(IntelliJPlatformType.IntellijIdea)
+                channels = listOf(ProductRelease.Channel.RELEASE)
+            }
         }
     }
 }
