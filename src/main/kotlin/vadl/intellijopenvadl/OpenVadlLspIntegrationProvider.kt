@@ -1,9 +1,6 @@
 package vadl.intellijopenvadl
 
 import com.intellij.execution.configurations.GeneralCommandLine
-import com.intellij.execution.process.BaseProcessHandler
-import com.intellij.execution.process.ProcessEvent
-import com.intellij.execution.process.ProcessListener
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
@@ -16,6 +13,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.lsp.api.LspClient
 import com.intellij.platform.lsp.api.LspCommunicationChannel
 import com.intellij.platform.lsp.api.LspIntegrationProvider
+import com.intellij.platform.lsp.api.LspServerListener
 import com.intellij.platform.lsp.api.ProjectWideLspClientDescriptor
 import com.intellij.platform.lsp.api.customization.LspCustomization
 import com.intellij.platform.lsp.api.customization.LspDiagnosticsSupport
@@ -61,7 +59,7 @@ private class OpenVadlLspClientDescriptor(project: Project) : ProjectWideLspClie
         get() {
             val settings = OpenVadlSettings.getInstance()
             return if (settings.useTcpConnection) {
-                LspCommunicationChannel.Socket(settings.tcpPort)
+                LspCommunicationChannel.Socket(settings.tcpPort, startProcess = !settings.dontStartServer)
             } else {
                 LspCommunicationChannel.StdIO
             }
@@ -107,18 +105,6 @@ private class OpenVadlLspClientDescriptor(project: Project) : ProjectWideLspClie
     override fun createCommandLine(): GeneralCommandLine {
         val settings = OpenVadlSettings.getInstance()
 
-        // If using TCP and don't start server, return a wild hack by spawning a useless process that runs forever
-        // with which we won't interact.
-        if (settings.useTcpConnection && settings.dontStartServer) {
-            return if (SystemInfo.isWindows) {
-                // Windows: Use pause command which waits for any key press
-                GeneralCommandLine("timeout", "/t", "-1")
-            } else {
-                // Unix: cat waits for stdin indefinitely
-                GeneralCommandLine("cat")
-            }
-        }
-
         val openVadlPath = findOpenVadlExecutable()
 
         if (openVadlPath == null) {
@@ -140,26 +126,16 @@ private class OpenVadlLspClientDescriptor(project: Project) : ProjectWideLspClie
         return commandLine
     }
 
-    override fun startServerProcess(): BaseProcessHandler<*> =
-        super.startServerProcess().apply {
-            addProcessListener(object : ProcessListener {
-                override fun processTerminated(event: ProcessEvent) {
-                    // A workaround for windows
-                    // Sometimes restarting the plugin on windows triggers this function with a negative number which
-                    // we don't want to display so this is a hack to avoid overreporting in that case.
-                    if (SystemInfo.isWindows && event.exitCode < 0) {
-                        return
-                    }
-
-                    if (event.exitCode != 0) {
-                        showErrorNotification(
-                            "OpenVADL server terminated",
-                            "The language server exited prematurely with code ${event.exitCode}."
-                        )
-                    }
-                }
-            })
+    override val lspServerListener: LspServerListener = object : LspServerListener {
+        override fun serverStopped(shutdownNormally: Boolean) {
+            if (!shutdownNormally) {
+                showErrorNotification(
+                    "OpenVADL language server disconnected",
+                    "The connection to the OpenVADL language server ended unexpectedly."
+                )
+            }
         }
+    }
 
     private fun findOpenVadlExecutable(): String? {
         val settings = OpenVadlSettings.getInstance()

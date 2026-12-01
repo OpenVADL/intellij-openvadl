@@ -3,7 +3,7 @@
 Provides language support for the OpenVADL language in IntelliJ IDEA.
 
 ## Features
-- Syntax highlighting (via TextMate grammar)
+- Syntax highlighting via TextMate, with semantic highlighting for identifiers when using OpenVADL 0.4.0 or later
 - Diagnostics (via LSP)
 
 ## Requirements
@@ -15,7 +15,7 @@ This plugin requires:
 ## Quirks
 
 1) This is an early implementation and at the moment mostly targeted for OpenVADL developers.
-2) Syntax highlighting is provided by the TextMate grammar, not the LSP
+2) Syntax highlighting is mostly provided by the TextMate grammar, not the LSP
 
 ## Build a release
 

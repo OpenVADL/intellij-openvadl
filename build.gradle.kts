@@ -1,5 +1,6 @@
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
+import org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask
 
 plugins {
     id("java")
@@ -8,7 +9,7 @@ plugins {
 }
 
 group = "vadl"
-version = "0.1.0"
+version = "0.2.0"
 
 repositories {
     mavenCentral()
@@ -37,6 +38,14 @@ intellijPlatform {
         }
 
         changeNotes = """
+         <h1 id="release-0-2-0">0.2.0</h1>
+         <p>Requires IntelliJ IDEA 2026.1.4 or later and a local OpenVADL installation.</p>
+         <ul>
+         <li>Updated to the latest OpenVADL TextMate grammar from VS Code extension 1.4.0.</li>
+         <li>Migrated to the new IntelliJ LSP API and fixed diagnostic tooltips on IntelliJ IDEA 2026.3.</li>
+         <li>Normal language server shutdowns and restarts no longer report a crash.</li>
+         <li>Connects directly to an already running language server in TCP mode.</li>
+         </ul>
          <h1 id="section">0.1.0</h1>
          <p>We finally bumped to the first minor version since we are now
          reasonable confident of the stability. ## Fixes - Disable usage of soon
@@ -171,10 +180,8 @@ intellijPlatform {
 }
 
 tasks {
-    // Ship the TextMate grammar as a plain directory in the plugin root (not
-    // inside the jar) so OpenVadlTextMateBundleProvider can resolve it from a
-    // real filesystem path.
-    prepareSandbox {
+    // The TextMate reader needs the bundle on disk in every sandbox, including runIde.
+    withType<PrepareSandboxTask>().configureEach {
         from("textmate") {
             into(pluginName.map { "$it/textmate" })
         }
